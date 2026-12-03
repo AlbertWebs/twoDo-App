@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "TwoDo",
+    "slug": "TwoDo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/app-icon.png",
+    "splash": {
+      "image": "./assets/app-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#100D0F",
+      "dark": {
+        "backgroundColor": "#100D0F"
+      }
+    },
+    "userInterfaceStyle": "dark",
+    "plugins": [
+      "expo-secure-store",
+      "expo-font"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#100D0F",
+        "foregroundImage": "./assets/app-icon.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/app-icon.png"
+    }
+  }
+}
