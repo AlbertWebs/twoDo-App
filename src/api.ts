@@ -12,7 +12,8 @@ export type ApiTask = {
   completed_at: string | null;
 };
 
-export type ApiUser = { id: string; name: string; email: string; couple_id?: string };
+export type ApiProfile = { id: string; name: string };
+export type ApiUser = ApiProfile & { email: string; couple_id?: string | null; partner?: ApiProfile | null };
 type AuthResponse = { user: ApiUser; token: string };
 const TOKEN_KEY = 'twodo.api-token';
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000/api/v1').replace(/\/$/, '');

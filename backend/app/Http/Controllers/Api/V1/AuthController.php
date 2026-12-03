@@ -33,7 +33,7 @@ class AuthController extends Controller
         $token = $user->createToken('twodo-mobile', ['tasks:read', 'tasks:write'])->plainTextToken;
 
         return response()->json([
-            'user' => new UserResource($user->load('couples')),
+            'user' => new UserResource($user->load('couples.members')),
             'couple_id' => $couple->public_id,
             'token' => $token,
         ], 201);
@@ -53,7 +53,7 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => ['Those credentials do not match our records.']]);
         }
 
-        $user->load('couples');
+        $user->load('couples.members');
         $token = $user->createToken($credentials['device_name'] ?? 'twodo-mobile', ['tasks:read', 'tasks:write'])->plainTextToken;
 
         return response()->json(['user' => new UserResource($user), 'token' => $token]);
@@ -61,7 +61,7 @@ class AuthController extends Controller
 
     public function me(Request $request): UserResource
     {
-        return new UserResource($request->user()->load('couples'));
+        return new UserResource($request->user()->load('couples.members'));
     }
 
     public function logout(Request $request): JsonResponse
