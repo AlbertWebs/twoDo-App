@@ -38,10 +38,16 @@ class DashboardController extends Controller
         $search = trim((string) $request->query('q', ''));
         $members = User::query()
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")))
+            ->with(['couples.members'])
             ->withCount('couples', 'createdTasks')
             ->latest()->paginate(12)->withQueryString();
+        $unpairedMembers = User::query()
+            ->where('is_admin', false)
+            ->whereHas('couples', fn ($query) => $query->has('members', '=', 1))
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
 
-        return view('admin.users', compact('members', 'search') + ['active' => 'users']);
+        return view('admin.users', compact('members', 'search', 'unpairedMembers') + ['active' => 'users']);
     }
 
     public function tasks(Request $request): View

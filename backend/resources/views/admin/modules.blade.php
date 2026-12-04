@@ -1,0 +1,6 @@
+@extends('admin.layout', ['title' => 'App modules'])
+
+@section('content')
+    <div><p class="text-xs font-medium text-[#9a8a71]">TwoDo product map</p><h2 class="mt-2 text-2xl font-semibold tracking-tight">App modules</h2><p class="mt-1.5 text-sm text-muted">A module directory showing which mobile app data is available in this admin console.</p></div>
+    <div class="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">@foreach($modules as [$name,$description,$action,$route,$connected])<article class="flex min-h-44 flex-col rounded-2xl border border-line bg-white p-5"><div class="flex items-start justify-between gap-4"><div><h3 class="text-sm font-semibold">{{ $name }}</h3><p class="mt-2 text-xs leading-5 text-muted">{{ $description }}</p></div><span class="size-2 shrink-0 rounded-full {{ $connected?'bg-emerald-500':'bg-[#d7b66f]' }}" title="{{ $connected?'Available in admin':'Not stored by backend' }}"></span></div>@if($route)<a href="{{ route($route) }}" class="mt-auto pt-5 text-xs font-semibold text-[#8d642e] hover:text-ink">{{ $action }} <span aria-hidden="true">→</span></a>@else<span class="mt-auto pt-5 text-[11px] text-muted">{{ $action }}</span>@endif</article>@endforeach</div>
+@endsection

@@ -19,3 +19,52 @@ html { background: #f7f5f1; }
 body { font-feature-settings: 'ss01' on; }
 ::selection { background: #eddbbd; color: #2c2112; }
 body.nav-open #sidebar { --tw-translate-x: 0%; translate: 0 0; transform: translateX(0); }
+#admin-menu[open] > summary svg { transform: rotate(180deg); }
+
+html[data-theme='dark'] {
+    --color-muted: #aaa39a;
+    --color-line: #3b352f;
+    --color-cream: #24201c;
+    --color-gold-soft: #3b3124;
+    background: #171513;
+    color-scheme: dark;
+}
+
+html[data-theme='dark'] body { background: #171513 !important; color: #eee8df; }
+html[data-theme='dark'] .text-ink { color: #eee8df !important; }
+html[data-theme='dark'] .bg-ink { background-color: #161311 !important; }
+html[data-theme='dark'] #sidebar,
+html[data-theme='dark'] .bg-white { background-color: #211e1b !important; }
+html[data-theme='dark'] header { background-color: rgb(27 25 22 / 92%) !important; }
+html[data-theme='dark'] [class*="bg-[#f"],
+html[data-theme='dark'] [class*="bg-[#e"],
+html[data-theme='dark'] [class*="bg-[#fff"],
+html[data-theme='dark'] [class*="bg-[#ff"] { background-color: #292521 !important; }
+html[data-theme='dark'] [class*="bg-gradient-to-br"] { background-image: none !important; background-color: #24201c !important; }
+html[data-theme='dark'] [class*="text-[#5"],
+html[data-theme='dark'] [class*="text-[#6"],
+html[data-theme='dark'] [class*="text-[#7"],
+html[data-theme='dark'] [class*="text-[#9"],
+html[data-theme='dark'] [class*="text-[#a"],
+html[data-theme='dark'] [class*="text-[#b"] { color: #c7bfb4 !important; }
+html[data-theme='dark'] [class*="text-[#211c"],
+html[data-theme='dark'] [class*="text-[#2d27"],
+html[data-theme='dark'] [class*="text-[#302a"] { color: #eee8df !important; }
+html[data-theme='dark'] [class*="text-[#805d2d"],
+html[data-theme='dark'] [class*="text-[#875e27"],
+html[data-theme='dark'] [class*="text-[#8c672f"],
+html[data-theme='dark'] [class*="text-[#8d642e"],
+html[data-theme='dark'] [class*="text-[#8e672e"],
+html[data-theme='dark'] [class*="text-[#745629"],
+html[data-theme='dark'] [class*="text-[#795b30"] { color: #e5c27f !important; }
+html[data-theme='dark'] [class*="border-[#"] { border-color: #494139 !important; }
+html[data-theme='dark'] input,
+html[data-theme='dark'] select,
+html[data-theme='dark'] textarea { color-scheme: dark; }
+html[data-theme='dark'] input::placeholder { color: #8e867d; }
+html[data-theme='dark'] table thead { background-color: #27231f !important; }
+html[data-theme='dark'] ::selection { background: #8a6736; color: #fff9ef; }
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto !important; }
+}

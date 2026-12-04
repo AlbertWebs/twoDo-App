@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import { Modal, Platform, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ThemeKeyboardAvoidingView as KeyboardAvoidingView, ThemeScrollView as ScrollView, ThemeSwitch as Switch, ThemeTouchableOpacity as TouchableOpacity, ThemeView as View } from './theme';
 import { AppText as Text, AppTextInput as TextInput } from './typography';
+import PageHeader from './PageHeader';
+import { getShoppingLists } from './api';
 
-type CalendarEvent = { id: string; title: string; date: string; time: string; note: string; saved: boolean };
+type CalendarEvent = { id: string; title: string; date: string; time: string; note: string; saved: boolean; shoppingListId?: string };
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 const timezone = 'Africa/Nairobi';
 export function todayKey(now = new Date()) {
@@ -31,13 +34,14 @@ function isEvent(value: unknown): value is CalendarEvent {
   return !!event && typeof event.id === 'string' && typeof event.title === 'string' && typeof event.date === 'string' && validDate(event.date) && typeof event.time === 'string' && typeof event.note === 'string' && typeof event.saved === 'boolean';
 }
 
-export default function CalendarScreen({onBack,accountId,addRequest=0}:{onBack:()=>void;accountId?:string;addRequest?:number}) {
+export default function CalendarScreen({onBack,onOpenShopping,accountId,addRequest=0}:{onBack:()=>void;onOpenShopping:()=>void;accountId?:string;addRequest?:number}) {
   const today = todayKey();
   const [month,setMonth] = useState(()=>parseDate(today));
   const [selected,setSelected] = useState(today);
   const [dayFilter,setDayFilter] = useState(false);
   const [tab,setTab] = useState('Overview');
   const [events,setEvents] = useState<CalendarEvent[]>([]);
+  const [shoppingEvents,setShoppingEvents] = useState<CalendarEvent[]>([]);
   const [ready,setReady] = useState(false);
   const [error,setError] = useState('');
   const [sheet,setSheet] = useState<'event'|'settings'|null>(null);
@@ -63,6 +67,14 @@ export default function CalendarScreen({onBack,accountId,addRequest=0}:{onBack:(
     }).catch(()=>{if(active) setError('Could not load your calendar. Reopen this page to try again.');});
     return ()=>{active=false;};
   },[storageKey]);
+  useEffect(()=>{
+    if(!accountId)return;
+    let active=true;
+    getShoppingLists().then(lists=>{
+      if(active)setShoppingEvents(lists.filter(list=>list.next_shopping_on).map(list=>({id:`shopping-${list.id}`,title:`Shopping · ${list.name}`,date:list.next_shopping_on!.slice(0,10),time:'09:00',note:'Shared shopping list',saved:false,shoppingListId:list.id})));
+    }).catch(()=>{});
+    return()=>{active=false};
+  },[accountId]);
 
   const openAdd = () => { setTitle('');setEventDate(selected);setTime('19:00');setNote('');setFormError('');setDetail(null);setSheet('event'); };
   useEffect(()=>{
@@ -97,7 +109,7 @@ export default function CalendarScreen({onBack,accountId,addRequest=0}:{onBack:(
     catch {setError('Could not remove your event. Please try again.');}
     finally {setSaving(false);}
   };
-  const ordered = [...events].sort((a,b)=>`${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  const ordered = [...events,...shoppingEvents].sort((a,b)=>`${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
   const visible = tab==='Saved' ? ordered.filter(event=>event.saved) : tab==='Plans' ? ordered.filter(event=>event.date>=today) : ordered.filter(event=>dayFilter ? event.date===selected : event.date>=today && event.date.slice(0,7)===dateKey(month).slice(0,7));
   const days = monthDays(month);
   const selectedLabel = parseDate(selected).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
@@ -105,11 +117,7 @@ export default function CalendarScreen({onBack,accountId,addRequest=0}:{onBack:(
 
   return <View style={c.screen}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={c.content}>
-      <View style={c.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to home" style={c.headerButton} onPress={onBack}><Text style={c.back}>‹</Text></TouchableOpacity>
-        <View style={c.heading}><Text style={c.calendarGlyph}>▦</Text><Text style={c.title}>Calendar</Text></View>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Calendar settings" style={c.headerButton} onPress={()=>setSheet('settings')}><Text style={c.settings}>⚙</Text></TouchableOpacity>
-      </View>
+      <PageHeader title="Calendar" onBack={onBack} backLabel="Back to home" action={{label:'Calendar settings',icon:'settings',onPress:()=>setSheet('settings')}}/>
       <View accessibilityRole="tablist" style={c.tabs}>{['Overview','Plans','Saved'].map(item=><TouchableOpacity key={item} accessibilityRole="tab" accessibilityState={{selected:tab===item}} style={[c.tab,tab===item&&c.activeTab]} onPress={()=>setTab(item)}><Text style={[c.tabText,tab===item&&c.activeTabText]}>{item}</Text></TouchableOpacity>)}</View>
       {tab==='Overview'&&<>
         <View style={c.monthBar}>
@@ -122,7 +130,7 @@ export default function CalendarScreen({onBack,accountId,addRequest=0}:{onBack:(
           <View style={c.week}>{weekdays.map(day=><View style={c.cell} key={day}><Text style={c.weekday}>{day}</Text></View>)}</View>
           {Array.from({length:days.length/7},(_,week)=><View key={week} style={c.week}>{days.slice(week*7,week*7+7).map(day=>{
             const key=dateKey(day);const active=key===selected;const current=day.getMonth()===month.getMonth();
-            return <TouchableOpacity key={key} accessibilityRole="button" accessibilityLabel={day.toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'})} accessibilityState={{selected:active}} style={c.dayCell} onPress={()=>{setSelected(key);setDayFilter(true);if(!current)setMonth(day);}}><View style={[c.dayCircle,key===today&&!active&&c.todayCircle,active&&c.selectedCircle]}><Text style={[c.dayText,!current&&c.outsideDay,active&&c.selectedText]}>{day.getDate()}</Text></View>{showMarkers&&events.some(event=>event.date===key)&&<View style={c.dot}/>}</TouchableOpacity>;
+            return <TouchableOpacity key={key} accessibilityRole="button" accessibilityLabel={day.toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'})} accessibilityState={{selected:active}} style={c.dayCell} onPress={()=>{setSelected(key);setDayFilter(true);if(!current)setMonth(day);}}><View style={[c.dayCircle,key===today&&!active&&c.todayCircle,active&&c.selectedCircle]}><Text style={[c.dayText,!current&&c.outsideDay,active&&c.selectedText]}>{day.getDate()}</Text></View>{showMarkers&&ordered.some(event=>event.date===key)&&<View style={c.dot}/>}</TouchableOpacity>;
           })}</View>)}
         </View>
       </>}
@@ -139,7 +147,7 @@ export default function CalendarScreen({onBack,accountId,addRequest=0}:{onBack:(
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close calendar dialog" style={c.scrim} onPress={close}/>
         <View style={c.sheet}><View style={c.handle}/><View style={c.sheetHeader}><Text style={c.sheetTitle}>{detail?'Event details':sheet==='settings'?'Calendar settings':'Add event'}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" style={c.headerButton} onPress={close}><Text style={c.close}>×</Text></TouchableOpacity></View>
           <ScrollView keyboardShouldPersistTaps="handled">
-            {detail?<><Text style={c.detailTitle}>{detail.title}</Text><Text style={c.eventMeta}>{parseDate(detail.date).toLocaleDateString('en-GB',{weekday:'long',month:'long',day:'numeric',year:'numeric'})} · {detail.time}</Text>{detail.note?<Text style={c.detailNote}>{detail.note}</Text>:null}<TouchableOpacity accessibilityRole="button" style={c.addButton} onPress={()=>toggleSaved(detail)}><Text style={c.addText}>{detail.saved?'Remove from Saved':'☆  Save event'}</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" disabled={saving} style={c.addButton} onPress={()=>removeEvent(detail)}><Text style={c.deleteText}>{saving?'Removing…':'Delete event'}</Text></TouchableOpacity></>:sheet==='settings'?<><View style={c.settingRow}><Text style={c.eventTitle}>Show event markers</Text><Switch accessibilityLabel="Show event markers" value={showMarkers} onValueChange={setShowMarkers} trackColor={{false:'#56444A',true:'#D6AF61'}} thumbColor="#FFF1CF"/></View><Text style={c.detailNote}>Week starts on Monday{ '\n' }Time zone: Africa/Nairobi{ '\n' }Events are saved on this device.</Text></>:<>
+            {detail?<><Text style={c.detailTitle}>{detail.title}</Text><Text style={c.eventMeta}>{parseDate(detail.date).toLocaleDateString('en-GB',{weekday:'long',month:'long',day:'numeric',year:'numeric'})} · {detail.time}</Text>{detail.note?<Text style={c.detailNote}>{detail.note}</Text>:null}{detail.shoppingListId?<TouchableOpacity accessibilityRole="button" style={c.addButton} onPress={()=>{setDetail(null);onOpenShopping();}}><Text style={c.addText}>Open Shopping Planner</Text></TouchableOpacity>:<><TouchableOpacity accessibilityRole="button" style={c.addButton} onPress={()=>toggleSaved(detail)}><Text style={c.addText}>{detail.saved?'Remove from Saved':'☆  Save event'}</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" disabled={saving} style={c.addButton} onPress={()=>removeEvent(detail)}><Text style={c.deleteText}>{saving?'Removing…':'Delete event'}</Text></TouchableOpacity></>}</>:sheet==='settings'?<><View style={c.settingRow}><Text style={c.eventTitle}>Show event markers</Text><Switch accessibilityLabel="Show event markers" value={showMarkers} onValueChange={setShowMarkers} trackColor={{false:'#56444A',true:'#D6AF61'}} thumbColor="#FFF1CF"/></View><Text style={c.detailNote}>Week starts on Monday{ '\n' }Time zone: Africa/Nairobi{ '\n' }Events are saved on this device.</Text></>:<>
               <Text style={c.label}>Event name</Text><TextInput accessibilityLabel="Event name" maxLength={100} style={c.input} placeholder="Date night" placeholderTextColor="#96878B" value={title} onChangeText={setTitle}/>
               <View style={c.fields}><View style={c.field}><Text style={c.label}>Date · YYYY-MM-DD</Text><TextInput accessibilityLabel="Event date" style={c.input} placeholder="2026-12-05" placeholderTextColor="#96878B" value={eventDate} onChangeText={setEventDate} autoCapitalize="none" maxLength={10}/></View><View style={c.field}><Text style={c.label}>Time · HH:MM</Text><TextInput accessibilityLabel="Event time" style={c.input} placeholder="19:00" placeholderTextColor="#96878B" value={time} onChangeText={setTime} maxLength={5}/></View></View>
               <Text style={c.label}>Note · optional</Text><TextInput accessibilityLabel="Event note" style={[c.input,c.noteInput]} placeholder="A little detail for your plan" placeholderTextColor="#96878B" value={note} onChangeText={setNote} multiline maxLength={500}/>
@@ -153,8 +161,8 @@ export default function CalendarScreen({onBack,accountId,addRequest=0}:{onBack:(
 }
 
 const c=StyleSheet.create({
-  screen:{flex:1,backgroundColor:'#100D0F'},content:{paddingHorizontal:18,paddingBottom:24},
-  header:{height:88,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},headerButton:{width:40,height:44,alignItems:'center',justifyContent:'center'},heading:{alignItems:'center'},calendarGlyph:{color:'#61D2ED',fontSize:27,lineHeight:31},title:{color:'#FFF7E9',fontSize:23,fontWeight:'800'},back:{color:'#FFF7E9',fontSize:38,lineHeight:42},settings:{color:'#FFF7E9',fontSize:25},
+  screen:{flex:1,backgroundColor:'#100D0F'},content:{paddingHorizontal:19,paddingTop:7,paddingBottom:24},
+  header:{height:57,flexDirection:'row',alignItems:'center'},headerButton:{width:40,height:44,alignItems:'center',justifyContent:'center'},backButton:{width:39,height:39,borderRadius:20,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#73513D',backgroundColor:'#2E211E'},title:{flex:1,marginLeft:12,color:'#FFF2E6',fontSize:21,fontWeight:'800'},back:{color:'#FFF7E9',fontSize:38,lineHeight:42},settingsButton:{width:37,height:37,borderRadius:19,alignItems:'center',justifyContent:'center',backgroundColor:'#F3C675',borderWidth:1,borderColor:'#FFE5A8'},settings:{color:'#332012',fontSize:19},
   tabs:{height:42,backgroundColor:'#302027',borderRadius:24,padding:4,flexDirection:'row',marginTop:4},tab:{flex:1,alignItems:'center',justifyContent:'center',borderRadius:21},activeTab:{backgroundColor:'#F5CD77'},tabText:{color:'#DED1D3',fontSize:14,fontWeight:'600'},activeTabText:{color:'#241912',fontWeight:'800'},
   monthBar:{flexDirection:'row',alignItems:'center',marginTop:19,marginBottom:15,gap:3},monthArrow:{width:32,height:42,alignItems:'center',justifyContent:'center'},arrow:{fontSize:33,color:'#F8EFE2',lineHeight:38},monthTitle:{flex:1,color:'#FFF6E7',fontSize:18,fontWeight:'800',textAlign:'center'},todayButton:{borderWidth:1,borderColor:'#ECC76F',borderRadius:18,paddingHorizontal:13,paddingVertical:5,marginLeft:8},todayText:{color:'#F4CC78',fontSize:13,fontWeight:'800'},
   calendar:{backgroundColor:'#2B1F25',borderRadius:22,paddingHorizontal:8,paddingTop:12,paddingBottom:10},week:{flexDirection:'row'},cell:{width:'14.285714%',alignItems:'center',justifyContent:'center',height:27},weekday:{fontSize:10,color:'#BCB0B4',fontWeight:'700'},dayCell:{width:'14.285714%',height:43,alignItems:'center',justifyContent:'center'},dayCircle:{width:31,height:31,borderRadius:16,alignItems:'center',justifyContent:'center'},selectedCircle:{backgroundColor:'#F5CD77'},todayCircle:{borderWidth:1,borderColor:'#F5CD77'},dayText:{fontSize:15,color:'#FFF5E9',fontWeight:'600'},outsideDay:{color:'#796D73'},selectedText:{color:'#241912',fontWeight:'800'},dot:{position:'absolute',bottom:1,width:4,height:4,borderRadius:2,backgroundColor:'#57D4EF'},

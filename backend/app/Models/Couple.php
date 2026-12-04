@@ -32,4 +32,9 @@ class Couple extends Model
     {
         return $this->hasMany(Task::class);
     }
+
+    public function prayerRequests(): HasMany
+    {
+        return $this->hasMany(PrayerRequest::class);
+    }
 }

@@ -70,4 +70,12 @@ class AuthController extends Controller
 
         return response()->json(['message' => 'Signed out.']);
     }
+
+    public function registerPushToken(Request $request): JsonResponse
+    {
+        $data = $request->validate(['expo_push_token' => ['required', 'string', 'max:255', 'regex:/^ExponentPushToken\[.+\]$|^ExpoPushToken\[.+\]$/']]);
+        $request->user()->update(['expo_push_token' => $data['expo_push_token']]);
+
+        return response()->json(['message' => 'Push token saved.']);
+    }
 }

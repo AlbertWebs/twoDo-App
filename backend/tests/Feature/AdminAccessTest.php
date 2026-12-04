@@ -40,4 +40,32 @@ class AdminAccessTest extends TestCase
 
         $response->assertSee(e($dangerousName), false)->assertDontSee($dangerousName, false);
     }
+
+    public function test_admin_can_access_module_directory_and_shared_workspace_data_pages(): void
+    {
+        $administrator = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($administrator)->get('/admin/modules')->assertOk()->assertSee('Sex Planner & Intimacy Settings');
+        $this->get('/admin/couples')->assertOk()->assertSee('Shared workspaces');
+        $this->get('/admin/shopping')->assertOk()->assertSee('Shopping Planner');
+        $this->get('/admin/budget')->assertOk()->assertSee('Expense ledger');
+    }
+
+    public function test_health_page_reports_component_checks_and_json_status(): void
+    {
+        $this->get('/up')->assertOk()->assertSee('System health')->assertSee('Database')->assertSee('Cache')->assertSee('Storage');
+        $this->getJson('/up')->assertOk()->assertJsonPath('status', 'healthy')->assertJsonStructure(['checked_at', 'checks' => ['database', 'cache', 'storage'], 'configuration']);
+    }
+
+    public function test_admin_header_menu_exposes_core_console_destinations(): void
+    {
+        $administrator = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($administrator)->get('/admin')
+            ->assertOk()
+            ->assertSee('Open admin links and account menu')
+            ->assertSee(route('admin.modules'), false)
+            ->assertSee(route('admin.shopping'), false)
+            ->assertSee(route('admin.budget'), false)
+            ->assertSee('Sign out');
+    }
 }

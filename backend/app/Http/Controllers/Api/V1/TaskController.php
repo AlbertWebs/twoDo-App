@@ -29,6 +29,8 @@ class TaskController extends Controller
             'description' => ['nullable', 'string', 'max:5000'],
             'priority' => ['sometimes', Rule::in(['low', 'normal', 'high'])],
             'due_at' => ['nullable', 'date'],
+            'repeat_days' => ['sometimes', 'array', 'max:7'],
+            'repeat_days.*' => ['integer', 'between:1,7', 'distinct'],
             'assigned_to' => ['nullable', 'uuid', Rule::exists('users', 'public_id')->where(fn ($query) => $query->whereIn('id', $couple->members()->select('users.id')))],
         ]);
 
@@ -52,6 +54,8 @@ class TaskController extends Controller
             'priority' => ['sometimes', Rule::in(['low', 'normal', 'high'])],
             'status' => ['sometimes', Rule::in(['open', 'completed'])],
             'due_at' => ['sometimes', 'nullable', 'date'],
+            'repeat_days' => ['sometimes', 'array', 'max:7'],
+            'repeat_days.*' => ['integer', 'between:1,7', 'distinct'],
             'assigned_to' => ['sometimes', 'nullable', 'uuid', Rule::exists('users', 'public_id')->where(fn ($query) => $query->whereIn('id', $couple->members()->select('users.id')))],
         ]);
 

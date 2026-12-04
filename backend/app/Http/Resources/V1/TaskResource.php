@@ -22,6 +22,7 @@ class TaskResource extends JsonResource
             'status' => $this->status,
             'due_at' => $this->due_at?->toISOString(),
             'completed_at' => $this->completed_at?->toISOString(),
+            'repeat_days' => $this->repeat_days ?? [],
             'assignee' => $this->whenLoaded('assignee', fn () => $this->assignee ? ['id' => $this->assignee->public_id, 'name' => $this->assignee->name] : null),
             'created_at' => $this->created_at?->toISOString(),
         ];
